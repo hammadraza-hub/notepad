@@ -2,11 +2,14 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+<<<<<<< HEAD
 import '../screens/archive_screen.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/trash_screen.dart';
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
 import '../theme/app_colors.dart';
 
 class NotesHomeScreen extends StatefulWidget {
@@ -24,6 +27,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
         .showSnackBar(SnackBar(content: Text('$label will be added soon')));
   }
 
+<<<<<<< HEAD
   void _openSearch() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (context) => const SearchScreen()),
@@ -46,6 +50,8 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
     _showComingSoon(label);
   }
 
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   void _openDrawer() {
     setState(() => _drawerOpen = true);
   }
@@ -56,6 +62,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
 
   void _selectDrawerItem(String label) {
     _closeDrawer();
+<<<<<<< HEAD
     if (label == 'Settings') {
       Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (context) => const SettingsScreen()),
@@ -80,6 +87,8 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
       );
       return;
     }
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     _showComingSoon(label);
   }
 
@@ -97,7 +106,13 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
             Positioned.fill(
               child: IgnorePointer(
                 ignoring: _drawerOpen,
+<<<<<<< HEAD
                 child: _BackgroundLayer(onSearch: _openSearch),
+=======
+                child: _BackgroundLayer(
+                  onSearch: () => _showComingSoon('Search'),
+                ),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               ),
             ),
             Positioned(
@@ -106,14 +121,22 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
               right: 0,
               child: _NotesHomeHeader(
                 onMenu: _openDrawer,
+<<<<<<< HEAD
                 onSearch: _openSearch,
+=======
+                onSearch: () => _showComingSoon('Search'),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               ),
             ),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
+<<<<<<< HEAD
               child: _HomeBottomNav(onSelect: _handleBottomNav),
+=======
+              child: _HomeBottomNav(onSelect: _showComingSoon),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
             ),
             const Positioned(
               right: 20,
@@ -498,7 +521,10 @@ class _NotesHomeHeader extends StatelessWidget {
               tooltip: 'Open drawer',
               onPressed: onMenu,
             ),
+<<<<<<< HEAD
             // Add logo image removed due to analysis issues
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
             const SizedBox(width: 4),
             const Text(
               'Notes Home',

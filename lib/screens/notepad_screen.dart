@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+<<<<<<< HEAD
 import '../screens/calendar_screen.dart';
 import '../screens/edit_profile_screen.dart';
 import '../screens/multi_select_screen.dart';
@@ -9,6 +10,10 @@ import '../screens/note_unlock_screen.dart';
 import '../screens/notes_home_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
+=======
+import '../screens/multi_select_screen.dart';
+import '../screens/notes_home_screen.dart';
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
 import '../theme/app_colors.dart';
 
 enum _NoteFilter { all, pinned, checklists, reminders }
@@ -160,6 +165,7 @@ class _NotepadScreenState extends State<NotepadScreen> {
     );
   }
 
+<<<<<<< HEAD
   void _openEditProfile(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (context) => const EditProfileScreen()),
@@ -226,6 +232,8 @@ class _NotepadScreenState extends State<NotepadScreen> {
     _showComingSoon(label);
   }
 
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   void _toggleView() {
     setState(() => _isGrid = !_isGrid);
   }
@@ -267,8 +275,13 @@ class _NotepadScreenState extends State<NotepadScreen> {
       appBar: _NotesAppBar(
         onMenu: () => _openNotesHome(context),
         onMultiSelect: () => _openMultiSelect(context),
+<<<<<<< HEAD
         onSearch: () => _openSearch(context),
         onProfile: () => _openEditProfile(context),
+=======
+        onSearch: () => _showComingSoon('Search'),
+        onProfile: () => _showComingSoon('Profile'),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
       ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 76),
@@ -277,7 +290,11 @@ class _NotepadScreenState extends State<NotepadScreen> {
           height: 56,
           child: FloatingActionButton(
             key: const Key('new_note_fab'),
+<<<<<<< HEAD
             onPressed: () => _openTextEditor(context),
+=======
+            onPressed: () => _showComingSoon('Editor'),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
             backgroundColor: AppColors.secondaryContainer,
             foregroundColor: AppColors.onSecondaryContainer,
             elevation: 4,
@@ -289,9 +306,19 @@ class _NotepadScreenState extends State<NotepadScreen> {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+<<<<<<< HEAD
       bottomNavigationBar: _BottomNav(onSelect: _handleBottomNav),
       body: LayoutBuilder(
         builder: (context, constraints) {
+=======
+      bottomNavigationBar: _BottomNav(onSelect: _showComingSoon),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final cardWidth = _isGrid
+              ? (constraints.maxWidth - 12) / 2
+              : constraints.maxWidth;
+
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
           return SingleChildScrollView(
             key: const Key('notes_body_scroll'),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
@@ -310,19 +337,31 @@ class _NotepadScreenState extends State<NotepadScreen> {
                   title: 'Pinned',
                   showPinIcon: true,
                   notes: pinnedNotes,
+<<<<<<< HEAD
                   isGrid: _isGrid,
                   checkedItems: _checkedItems,
                   onToggleChecklist: _toggleChecklistItem,
                   onOpenNote: (note) => _openNote(context, note),
+=======
+                  cardWidth: cardWidth,
+                  checkedItems: _checkedItems,
+                  onToggleChecklist: _toggleChecklistItem,
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
                 ),
                 const SizedBox(height: 20),
                 _NoteSection(
                   title: 'Others',
                   notes: otherNotes,
+<<<<<<< HEAD
                   isGrid: _isGrid,
                   checkedItems: _checkedItems,
                   onToggleChecklist: _toggleChecklistItem,
                   onOpenNote: (note) => _openNote(context, note),
+=======
+                  cardWidth: cardWidth,
+                  checkedItems: _checkedItems,
+                  onToggleChecklist: _toggleChecklistItem,
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
                 ),
               ],
             ),
@@ -375,6 +414,7 @@ class _NotesAppBar extends StatelessWidget implements PreferredSizeWidget {
                 onPressed: onMenu,
               ),
               const SizedBox(width: 4),
+<<<<<<< HEAD
               // Add logo image
               Padding(
                 padding: const EdgeInsets.only(top: 4.0),
@@ -386,6 +426,8 @@ class _NotesAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
               const SizedBox(width: 4),
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               Container(
                 width: 32,
                 height: 32,
@@ -424,11 +466,16 @@ class _NotesAppBar extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 icon: const Icon(
                   Icons.search,
+<<<<<<< HEAD
+=======
+                  size: 24,
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
                   color: AppColors.onSurfaceVariant,
                 ),
                 tooltip: 'Search notes',
                 onPressed: onSearch,
               ),
+<<<<<<< HEAD
               IconButton(
                 icon: const Icon(
                   Icons.person,
@@ -436,6 +483,35 @@ class _NotesAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 tooltip: 'Profile',
                 onPressed: onProfile,
+=======
+              const SizedBox(width: 4),
+              Tooltip(
+                message: 'Profile',
+                child: GestureDetector(
+                  onTap: onProfile,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryFixedDim,
+                      shape: BoxShape.circle,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x140A1F1C),
+                          blurRadius: 4,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      size: 18,
+                      color: AppColors.onPrimaryFixed,
+                    ),
+                  ),
+                ),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               ),
             ],
           ),
@@ -641,23 +717,36 @@ class _NoteSection extends StatelessWidget {
   const _NoteSection({
     required this.title,
     required this.notes,
+<<<<<<< HEAD
     required this.isGrid,
     required this.checkedItems,
     required this.onToggleChecklist,
     required this.onOpenNote,
+=======
+    required this.cardWidth,
+    required this.checkedItems,
+    required this.onToggleChecklist,
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     this.showPinIcon = false,
   });
 
   final String title;
   final List<_Note> notes;
+<<<<<<< HEAD
   final bool isGrid;
   final Set<String> checkedItems;
   final ValueChanged<String> onToggleChecklist;
   final ValueChanged<_Note> onOpenNote;
+=======
+  final double cardWidth;
+  final Set<String> checkedItems;
+  final ValueChanged<String> onToggleChecklist;
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   final bool showPinIcon;
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -676,6 +765,50 @@ class _NoteSection extends StatelessWidget {
           onTap: () => onOpenNote(note),
         );
       },
+=======
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (showPinIcon) ...[
+              const Icon(
+                Icons.push_pin,
+                size: 16,
+                color: AppColors.primaryContainer,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.43,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final note in notes)
+              SizedBox(
+                width: cardWidth,
+                child: _NoteCard(
+                  note: note,
+                  checkedItems: checkedItems,
+                  onToggleChecklist: onToggleChecklist,
+                ),
+              ),
+          ],
+        ),
+      ],
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     );
   }
 }
@@ -685,12 +818,16 @@ class _NoteCard extends StatelessWidget {
     required this.note,
     required this.checkedItems,
     required this.onToggleChecklist,
+<<<<<<< HEAD
     required this.onTap,
+=======
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   });
 
   final _Note note;
   final Set<String> checkedItems;
   final ValueChanged<String> onToggleChecklist;
+<<<<<<< HEAD
   final VoidCallback onTap;
 
   @override
@@ -774,6 +911,85 @@ class _NoteCard extends StatelessWidget {
             ),
           ],
         ),
+=======
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: note.background,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D1A2E2B),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  note.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    color: note.titleColor,
+                  ),
+                ),
+              ),
+              for (final icon in note.trailingIcons) ...[
+                const SizedBox(width: 8),
+                Icon(icon, size: 16, color: note.iconColor ?? note.bodyColor),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (note.checklist)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final item in note.checklistItems)
+                  _ChecklistRow(
+                    label: item,
+                    checked: checkedItems.contains(item),
+                    onTap: () => onToggleChecklist(item),
+                  ),
+              ],
+            )
+          else
+            Text(
+              note.body ?? '',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.43,
+                color: note.bodyColor,
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            note.time,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.33,
+              color: note.timeColor ?? note.bodyColor,
+            ),
+          ),
+        ],
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
       ),
     );
   }

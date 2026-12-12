@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import 'onboarding_screen.dart';
 
+<<<<<<< HEAD
+=======
+const String _logoSrc =
+    'https://lh3.googleusercontent.com/aida/ALJJyrBfc6B8htp3XOikmzaYf1l9ipN898jORGxV2H4r1aUI68vCkzmK15wD3eHVR0ryYgUu_Kbefs4arrI7SWS-lrChaqMwLi7YxoM25nigo6fPR-o3vbS_G6-_cptMi6_91DNccqgmHbByJjEU4Oei1hS4cjQeGz_p1ZNOzY7GhEWnjVCnutrjgnoGg4Pw5d56JznVmJ31KKvg6R0bFQ3O-HkO4LTilwIEiGqQPKM925Wjqg';
+
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -212,9 +218,20 @@ class _BrandLogo extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(32),
+<<<<<<< HEAD
                 child: Image.asset(
                   'assets/notepad_logo.webp',
                   fit: BoxFit.contain,
+=======
+                child: Image.network(
+                  _logoSrc,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.edit_note,
+                    size: 64,
+                    color: AppColors.primary,
+                  ),
+>>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
                 ),
               ),
             ),
