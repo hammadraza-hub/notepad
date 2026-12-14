@@ -2,10 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:notepad/main.dart';
-<<<<<<< HEAD
-import 'package:notepad/screens/calendar_screen.dart';
-=======
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
 import 'package:notepad/screens/login_screen.dart';
 import 'package:notepad/screens/multi_select_screen.dart';
 import 'package:notepad/screens/notepad_screen.dart';
@@ -200,11 +196,7 @@ void main() {
     expect(find.text('NoteNest'), findsOneWidget);
     expect(find.text('My Notes'), findsOneWidget);
     expect(find.text('6 notes · 2 pinned'), findsOneWidget);
-<<<<<<< HEAD
     expect(find.text('Pinned'), findsOneWidget);
-=======
-    expect(find.text('Pinned'), findsNWidgets(2));
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     expect(find.text('Others'), findsOneWidget);
     expect(find.text('Grid'), findsOneWidget);
     expect(find.byKey(const Key('filter_all')), findsOneWidget);
@@ -267,25 +259,15 @@ void main() {
     );
   });
 
-<<<<<<< HEAD
   testWidgets('Notes dashboard nav items open Calendar', (
-=======
-  testWidgets('Notes dashboard nav items show a coming soon message', (
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: NotepadScreen()));
 
     await tester.tap(find.byKey(const Key('nav_Reminders')));
-<<<<<<< HEAD
     await tester.pumpAndSettle();
 
     expect(find.text('March 2025'), findsOneWidget);
-=======
-    await tester.pump();
-
-    expect(find.text('Reminders will be added soon'), findsOneWidget);
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   });
 
   testWidgets('Notes home screen shows the open navigation drawer', (
@@ -319,27 +301,16 @@ void main() {
     expect(find.byKey(const Key('drawer_scrim')), findsOneWidget);
   });
 
-<<<<<<< HEAD
   testWidgets('Notes home drawer nav item opens Calendar', (
-=======
-  testWidgets('Notes home drawer nav item closes drawer and shows message', (
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: NotesHomeScreen()));
 
     await tester.tap(find.byKey(const Key('drawer_item_Calendar')));
-<<<<<<< HEAD
     await tester.pumpAndSettle();
 
     expect(find.text('March 2025'), findsOneWidget);
     expect(find.byKey(const Key('drawer_scrim')), findsNothing);
-=======
-    await tester.pump();
-
-    expect(find.byKey(const Key('drawer_scrim')), findsNothing);
-    expect(find.text('Calendar will be added soon'), findsOneWidget);
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   });
 
   testWidgets('Dashboard menu opens notes home screen', (

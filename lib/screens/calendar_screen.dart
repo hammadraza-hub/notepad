@@ -905,7 +905,7 @@ class _CalendarHeader extends StatelessWidget implements PreferredSizeWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4.0),
                 child: Image.asset(
-                  'assets/notepad_logo.webp',
+                  'assets/images/notepad_logo.webp',
                   width: 28,
                   height: 28,
                   color: AppColors.onSurface,

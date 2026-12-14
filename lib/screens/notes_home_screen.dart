@@ -1,16 +1,18 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 
-<<<<<<< HEAD
 import '../screens/archive_screen.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/trash_screen.dart';
-=======
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
 import '../theme/app_colors.dart';
+
+// ============================================================
+// NOTES HOME SCREEN
+// ============================================================
 
 class NotesHomeScreen extends StatefulWidget {
   const NotesHomeScreen({super.key});
@@ -27,11 +29,10 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
         .showSnackBar(SnackBar(content: Text('$label will be added soon')));
   }
 
-<<<<<<< HEAD
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const SearchScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (context) => const SearchScreen()));
   }
 
   void _handleBottomNav(String label) {
@@ -41,17 +42,17 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
       );
       return;
     }
+
     if (label == 'Calendar') {
       Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (context) => const CalendarScreen()),
       );
       return;
     }
+
     _showComingSoon(label);
   }
 
-=======
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
   void _openDrawer() {
     setState(() => _drawerOpen = true);
   }
@@ -62,34 +63,35 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
 
   void _selectDrawerItem(String label) {
     _closeDrawer();
-<<<<<<< HEAD
-    if (label == 'Settings') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const SettingsScreen()),
-      );
-      return;
+
+    switch (label) {
+      case 'Settings':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (context) => const SettingsScreen()),
+        );
+        break;
+
+      case 'Calendar':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (context) => const CalendarScreen()),
+        );
+        break;
+
+      case 'Archive':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (context) => const ArchiveScreen()),
+        );
+        break;
+
+      case 'Trash':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (context) => const TrashScreen()),
+        );
+        break;
+
+      default:
+        _showComingSoon(label);
     }
-    if (label == 'Calendar') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const CalendarScreen()),
-      );
-      return;
-    }
-    if (label == 'Archive') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const ArchiveScreen()),
-      );
-      return;
-    }
-    if (label == 'Trash') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const TrashScreen()),
-      );
-      return;
-    }
-=======
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
-    _showComingSoon(label);
   }
 
   @override
@@ -106,43 +108,33 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
             Positioned.fill(
               child: IgnorePointer(
                 ignoring: _drawerOpen,
-<<<<<<< HEAD
                 child: _BackgroundLayer(onSearch: _openSearch),
-=======
-                child: _BackgroundLayer(
-                  onSearch: () => _showComingSoon('Search'),
-                ),
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               ),
             ),
+
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               child: _NotesHomeHeader(
                 onMenu: _openDrawer,
-<<<<<<< HEAD
                 onSearch: _openSearch,
-=======
-                onSearch: () => _showComingSoon('Search'),
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
               ),
             ),
+
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-<<<<<<< HEAD
               child: _HomeBottomNav(onSelect: _handleBottomNav),
-=======
-              child: _HomeBottomNav(onSelect: _showComingSoon),
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
             ),
+
             const Positioned(
               right: 20,
               bottom: 96,
               child: IgnorePointer(child: _BackgroundFab()),
             ),
+
             if (_drawerOpen)
               Positioned.fill(
                 child: GestureDetector(
@@ -157,6 +149,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                   ),
                 ),
               ),
+
             AnimatedPositioned(
               key: const Key('nav_drawer'),
               duration: const Duration(milliseconds: 250),
@@ -178,10 +171,85 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
   }
 }
 
+// ============================================================
+// NOTE DATA MODEL
+// ============================================================
+
+class _NoteData {
+  const _NoteData({
+    required this.title,
+    required this.time,
+    required this.color,
+    this.body,
+    this.checklist = const [],
+    this.showPin = false,
+  });
+
+  final String title;
+  final String? body;
+  final String time;
+  final Color color;
+  final List<(bool, String)> checklist;
+  final bool showPin;
+}
+
+// ============================================================
+// BACKGROUND NOTES
+// ============================================================
+
 class _BackgroundLayer extends StatelessWidget {
   const _BackgroundLayer({required this.onSearch});
 
   final VoidCallback onSearch;
+
+  static const List<_NoteData> _notes = [
+    _NoteData(
+      title: 'Weekend Market',
+      body: 'Fresh sourdough, pasture eggs, heirloom tomatoes, lavender bundle for bedside table.',
+      time: 'Today, 9:20 AM',
+      color: Color(0x99FFF59D),
+      showPin: true,
+    ),
+    _NoteData(
+      title: 'Morning Ritual',
+      time: 'Yesterday',
+      color: Color(0x99C8E6C9),
+      checklist: [
+        (true, '10m Breathwork'),
+        (false, 'Cold matcha brew'),
+        (false, 'Write 3 gratitude notes'),
+      ],
+    ),
+    _NoteData(
+      title: 'Book Quotes',
+      body: '"Attention is the rarest and purest form of generosity."',
+      time: 'Oct 12',
+      color: Color(0x99F8BBD0),
+    ),
+    _NoteData(
+      title: 'Podcast Sparks',
+      body: 'Spatial interfaces, haptic pacing, and quiet software dynamics.',
+      time: 'Oct 09',
+      color: Color(0x99E1BEE7),
+    ),
+    _NoteData(
+      title: 'Project Ideas',
+      body: 'Build a beautiful Flutter application with smooth animations and a clean interface.',
+      time: 'Today',
+      color: Color(0x99BBDEFB),
+    ),
+    _NoteData(
+      title: 'Daily Goals',
+      time: 'Today',
+      color: Color(0x99FFE0B2),
+      checklist: [
+        (true, 'Complete morning routine'),
+        (false, 'Read 20 pages'),
+        (false, 'Practice Flutter development'),
+        (false, 'Review project progress'),
+      ],
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -189,74 +257,61 @@ class _BackgroundLayer extends StatelessWidget {
       opacity: 0.35,
       child: ImageFiltered(
         imageFilter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-        child: SingleChildScrollView(
-          key: const Key('notes_home_background'),
-          padding: const EdgeInsets.fromLTRB(16, 80, 16, 88),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _BackgroundSearchBar(onTap: onSearch),
-              const SizedBox(height: 16),
-              const _BackgroundChips(),
-              const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final cardWidth = (constraints.maxWidth - 8) / 2;
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      SizedBox(
-                        width: cardWidth,
-                        child: const _BackgroundNoteCard(
-                          title: 'Weekend Market',
-                          body: 'Fresh sourdough, pasture eggs, heirloom tomatoes, lavender bundle for bedside table.',
-                          time: 'Today, 9:20 AM',
-                          color: Color(0x99FFF59D),
-                          showPin: true,
-                        ),
-                      ),
-                      SizedBox(
-                        width: cardWidth,
-                        child: const _BackgroundNoteCard(
-                          title: 'Morning Ritual',
-                          time: 'Yesterday',
-                          color: Color(0x99C8E6C9),
-                          checklist: [
-                            (true, '10m Breathwork'),
-                            (false, 'Cold matcha brew'),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: cardWidth,
-                        child: const _BackgroundNoteCard(
-                          title: 'Book Quotes',
-                          body: '"Attention is the rarest and purest form of generosity."',
-                          time: 'Oct 12',
-                          color: Color(0x99F8BBD0),
-                        ),
-                      ),
-                      SizedBox(
-                        width: cardWidth,
-                        child: const _BackgroundNoteCard(
-                          title: 'Podcast Sparks',
-                          body: 'Spatial interfaces, haptic pacing, and quiet software dynamics.',
-                          time: 'Oct 09',
-                          color: Color(0x99E1BEE7),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth < 360 ? 1 : 2;
+
+            return CustomScrollView(
+              key: const Key('notes_home_background'),
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // SEARCH BAR AND CATEGORY CHIPS
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 80, 16, 16),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      _BackgroundSearchBar(onTap: onSearch),
+                      const SizedBox(height: 16),
+                      const _BackgroundChips(),
+                      const SizedBox(height: 16),
+                    ]),
+                  ),
+                ),
+
+                // MASONRY NOTES GRID
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                  sliver: SliverMasonryGrid.count(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childCount: _notes.length,
+                    itemBuilder: (context, index) {
+                      final note = _notes[index];
+
+                      return _BackgroundNoteCard(
+                        key: ValueKey('${note.title}_$index'),
+                        title: note.title,
+                        body: note.body,
+                        time: note.time,
+                        color: note.color,
+                        checklist: note.checklist,
+                        showPin: note.showPin,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
+// ============================================================
+// SEARCH BAR
+// ============================================================
 
 class _BackgroundSearchBar extends StatelessWidget {
   const _BackgroundSearchBar({required this.onTap});
@@ -307,6 +362,10 @@ class _BackgroundSearchBar extends StatelessWidget {
   }
 }
 
+// ============================================================
+// CATEGORY CHIPS
+// ============================================================
+
 class _BackgroundChips extends StatelessWidget {
   const _BackgroundChips();
 
@@ -349,8 +408,13 @@ class _BackgroundChips extends StatelessWidget {
   }
 }
 
+// ============================================================
+// RESPONSIVE NOTE CARD
+// ============================================================
+
 class _BackgroundNoteCard extends StatelessWidget {
   const _BackgroundNoteCard({
+    super.key,
     required this.title,
     required this.time,
     required this.color,
@@ -369,7 +433,11 @@ class _BackgroundNoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+
+      // No fixed height: card grows according to its content.
+      padding: const EdgeInsets.all(14),
+
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(16),
@@ -381,17 +449,19 @@ class _BackgroundNoteCard extends StatelessWidget {
           ),
         ],
       ),
+
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // TITLE
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -399,58 +469,88 @@ class _BackgroundNoteCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (showPin)
+
+              if (showPin) ...[
+                const SizedBox(width: 6),
                 const Icon(Icons.push_pin, size: 18, color: AppColors.primary),
+              ],
             ],
           ),
-          const SizedBox(height: 8),
-          if (body != null)
+
+          // BODY
+          if (body != null && body!.isNotEmpty) ...[
+            const SizedBox(height: 10),
             Text(
               body!,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               style: const TextStyle(
                 fontSize: 14,
+                height: 1.4,
                 color: AppColors.onSurfaceVariant,
               ),
             ),
-          for (final item in checklist) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: item.$1
-                          ? AppColors.primaryContainer.withValues(alpha: 0.4)
-                          : AppColors.surfaceContainer,
-                      borderRadius: BorderRadius.circular(4),
+          ],
+
+          // CHECKLIST
+          if (checklist.isNotEmpty) ...[
+            const SizedBox(height: 8),
+
+            ...checklist.map((item) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 3),
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: item.$1
+                            ? AppColors.primaryContainer.withValues(alpha: 0.4)
+                            : AppColors.surfaceContainer,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: AppColors.outline.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: item.$1
+                          ? const Icon(
+                              Icons.check,
+                              size: 12,
+                              color: AppColors.primary,
+                            )
+                          : null,
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      item.$2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.onSurfaceVariant,
-                        decoration: item.$1
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
+
+                    const SizedBox(width: 8),
+
+                    Expanded(
+                      child: Text(
+                        item.$2,
+                        softWrap: true,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.35,
+                          color: AppColors.onSurfaceVariant,
+                          decoration: item.$1
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+            }),
           ],
-          const SizedBox(height: 8),
+
+          // DATE / TIME
+          const SizedBox(height: 12),
+
           Text(
             time,
+            softWrap: true,
             style: const TextStyle(fontSize: 12, color: AppColors.outline),
           ),
         ],
@@ -458,6 +558,10 @@ class _BackgroundNoteCard extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// BACKGROUND FAB
+// ============================================================
 
 class _BackgroundFab extends StatelessWidget {
   const _BackgroundFab();
@@ -491,6 +595,10 @@ class _BackgroundFab extends StatelessWidget {
   }
 }
 
+// ============================================================
+// HOME HEADER
+// ============================================================
+
 class _NotesHomeHeader extends StatelessWidget {
   const _NotesHomeHeader({required this.onMenu, required this.onSearch});
 
@@ -521,11 +629,9 @@ class _NotesHomeHeader extends StatelessWidget {
               tooltip: 'Open drawer',
               onPressed: onMenu,
             ),
-<<<<<<< HEAD
-            // Add logo image removed due to analysis issues
-=======
->>>>>>> f8c6563931d054f3d7ae41991bf94d9453dba8d8
+
             const SizedBox(width: 4),
+
             const Text(
               'Notes Home',
               style: TextStyle(
@@ -536,7 +642,9 @@ class _NotesHomeHeader extends StatelessWidget {
                 color: AppColors.onSurface,
               ),
             ),
+
             const Spacer(),
+
             IconButton(
               icon: const Icon(
                 Icons.search,
@@ -546,7 +654,9 @@ class _NotesHomeHeader extends StatelessWidget {
               tooltip: 'Search notes',
               onPressed: onSearch,
             ),
+
             const SizedBox(width: 4),
+
             Container(
               width: 32,
               height: 32,
@@ -574,6 +684,10 @@ class _NotesHomeHeader extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// BOTTOM NAVIGATION
+// ============================================================
 
 class _HomeBottomNav extends StatelessWidget {
   const _HomeBottomNav({required this.onSelect});
@@ -661,6 +775,10 @@ class _HomeNavItem extends StatelessWidget {
   }
 }
 
+// ============================================================
+// NAVIGATION DRAWER
+// ============================================================
+
 class _NavigationDrawer extends StatelessWidget {
   const _NavigationDrawer({
     required this.onClose,
@@ -699,6 +817,10 @@ class _NavigationDrawer extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// DRAWER TOP
+// ============================================================
 
 class _DrawerTop extends StatelessWidget {
   const _DrawerTop({required this.onClose});
@@ -740,7 +862,9 @@ class _DrawerTop extends StatelessWidget {
               ),
             ],
           ),
+
           const SizedBox(height: 12),
+
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Container(
@@ -781,6 +905,7 @@ class _DrawerTop extends StatelessWidget {
                           color: AppColors.onPrimaryFixed,
                         ),
                       ),
+
                       Positioned(
                         right: 0,
                         bottom: 0,
@@ -801,7 +926,9 @@ class _DrawerTop extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   const SizedBox(width: 12),
+
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -830,7 +957,9 @@ class _DrawerTop extends StatelessWidget {
                             ),
                           ],
                         ),
+
                         const SizedBox(height: 2),
+
                         const Text(
                           'alex.morgan@example.com',
                           maxLines: 1,
@@ -843,6 +972,7 @@ class _DrawerTop extends StatelessWidget {
                       ],
                     ),
                   ),
+
                   IconButton(
                     icon: const Icon(
                       Icons.expand_more,
@@ -860,6 +990,10 @@ class _DrawerTop extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// DRAWER NAVIGATION ITEMS
+// ============================================================
 
 class _DrawerNav extends StatelessWidget {
   const _DrawerNav({required this.onSelect});
@@ -881,6 +1015,7 @@ class _DrawerNav extends StatelessWidget {
             badgeFilled: true,
             onTap: () => onSelect('All Notes'),
           ),
+
           _DrawerItem(
             key: const Key('drawer_item_Calendar'),
             icon: Icons.calendar_month,
@@ -888,6 +1023,7 @@ class _DrawerNav extends StatelessWidget {
             badge: '5',
             onTap: () => onSelect('Calendar'),
           ),
+
           _DrawerItem(
             key: const Key('drawer_item_Reminders'),
             icon: Icons.alarm,
@@ -895,7 +1031,9 @@ class _DrawerNav extends StatelessWidget {
             badge: '3',
             onTap: () => onSelect('Reminders'),
           ),
+
           const _DrawerDivider(),
+
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Align(
@@ -911,6 +1049,7 @@ class _DrawerNav extends StatelessWidget {
               ),
             ),
           ),
+
           _DrawerItem(
             key: const Key('drawer_item_Archive'),
             icon: Icons.archive,
@@ -918,13 +1057,16 @@ class _DrawerNav extends StatelessWidget {
             badge: '12',
             onTap: () => onSelect('Archive'),
           ),
+
           _DrawerItem(
             key: const Key('drawer_item_Trash'),
             icon: Icons.delete,
             label: 'Trash',
             onTap: () => onSelect('Trash'),
           ),
+
           const _DrawerDivider(),
+
           _DrawerItem(
             key: const Key('drawer_item_Settings'),
             icon: Icons.settings,
@@ -936,6 +1078,10 @@ class _DrawerNav extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// DRAWER DIVIDER
+// ============================================================
 
 class _DrawerDivider extends StatelessWidget {
   const _DrawerDivider();
@@ -949,6 +1095,10 @@ class _DrawerDivider extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// DRAWER ITEM
+// ============================================================
 
 class _DrawerItem extends StatelessWidget {
   const _DrawerItem({
@@ -995,7 +1145,9 @@ class _DrawerItem extends StatelessWidget {
           child: Row(
             children: [
               Icon(icon, size: 22, color: color),
+
               const SizedBox(width: 16),
+
               Expanded(
                 child: Text(
                   label,
@@ -1007,6 +1159,7 @@ class _DrawerItem extends StatelessWidget {
                   ),
                 ),
               ),
+
               if (badge != null)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1037,6 +1190,10 @@ class _DrawerItem extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// PREMIUM CARD
+// ============================================================
 
 class _PremiumCard extends StatelessWidget {
   const _PremiumCard({required this.onUpgrade});
@@ -1089,7 +1246,9 @@ class _PremiumCard extends StatelessWidget {
                         color: AppColors.secondaryFixed,
                       ),
                     ),
+
                     const SizedBox(width: 8),
+
                     const Text(
                       'NoteNest Pro',
                       style: TextStyle(
@@ -1101,7 +1260,9 @@ class _PremiumCard extends StatelessWidget {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 8),
+
                 const Text(
                   'Unlimited sync, rich audio transcripts, and handcrafted pastel themes.',
                   style: TextStyle(
@@ -1110,7 +1271,9 @@ class _PremiumCard extends StatelessWidget {
                     color: AppColors.onSecondaryFixedVariant,
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 Material(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
@@ -1133,7 +1296,9 @@ class _PremiumCard extends StatelessWidget {
                               color: AppColors.onPrimary,
                             ),
                           ),
+
                           SizedBox(width: 6),
+
                           Icon(
                             Icons.arrow_forward,
                             size: 16,
@@ -1147,6 +1312,7 @@ class _PremiumCard extends StatelessWidget {
               ],
             ),
           ),
+
           Positioned(
             top: 12,
             right: 12,
@@ -1163,6 +1329,10 @@ class _PremiumCard extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// DRAWER FOOTER
+// ============================================================
 
 class _DrawerFooter extends StatelessWidget {
   const _DrawerFooter();
@@ -1181,7 +1351,9 @@ class _DrawerFooter extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: AppColors.outline),
             ),
           ),
+
           const SizedBox(width: 8),
+
           const Text(
             'v2.4.0 (52)',
             style: TextStyle(fontSize: 12, color: AppColors.outline),

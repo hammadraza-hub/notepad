@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "873080499858",
+    "project_id": "notepad-dev-ebdbb",
+    "storage_bucket": "notepad-dev-ebdbb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:873080499858:android:79bbdae1b034c0e69e804b",
+        "android_client_info": {
+          "package_name": "com.notepad.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCodhvc2nx7NpZfKQBIgTu6h4dRSiyt-w0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

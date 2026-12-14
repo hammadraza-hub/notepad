@@ -1,4 +1,4 @@
-package com.example.notepad
+package com.notepad.app
 
 import io.flutter.embedding.android.FlutterActivity
 
