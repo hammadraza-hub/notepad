@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
+import '../features/authentication/auth_validation.dart';
 
 import '../screens/notepad_screen.dart';
 import '../screens/reset_password_screen.dart';
@@ -15,25 +19,43 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController(
-    text: 'alex.morgan@example.com',
-  );
-  final TextEditingController _passwordController = TextEditingController(
-    text: 'SuperSecretPassword!',
-  );
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _error;
+
+  Future<void> _submit({bool guest = false}) async {
+    final auth = context.read<AuthProvider>();
+    final error = guest
+        ? null
+        : validateEmail(_emailController.text) ??
+              (_passwordController.text.isEmpty
+                  ? 'Enter your password.'
+                  : null);
+    setState(() => _error = error);
+    if (error != null) return;
+    final success = guest
+        ? await auth.continueAsGuest()
+        : await auth.signIn(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const NotepadScreen()),
+        (route) => route.isFirst,
+      );
+    } else {
+      setState(() => _error = auth.errorMessage);
+    }
+  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
-
-  void _openNotepad(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (context) => const NotepadScreen()),
-    );
   }
 
   void _openSignup(BuildContext context) {
@@ -52,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final busy = context.watch<AuthProvider>().isBusy;
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -195,11 +218,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
+                    ),
                   PrimaryButton(
-                    label: 'Log In',
+                    label: busy ? 'Signing in...' : 'Log In',
                     icon: Icons.arrow_forward_rounded,
                     radius: 16,
-                    onPressed: () => _openNotepad(context),
+                    onPressed: busy ? null : () => _submit(),
                   ),
                   const SizedBox(height: 24),
                   const _Divider(),
@@ -207,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () => _openNotepad(context),
+                      onPressed: null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.surfaceContainerLowest,
                         foregroundColor: AppColors.onSurface,
@@ -223,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           GoogleLogo(size: 20),
                           SizedBox(width: 12),
                           Text(
-                            'Continue with Google',
+                            'Google sign-in coming soon',
                             style: TextStyle(
                               fontSize: 14,
                               height: 1.428571,
@@ -239,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(
                     height: 48,
                     child: TextButton.icon(
-                      onPressed: () => _openNotepad(context),
+                      onPressed: busy ? null : () => _submit(guest: true),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         padding: EdgeInsets.zero,

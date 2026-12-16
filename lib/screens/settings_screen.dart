@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../screens/calendar_screen.dart';
 import '../screens/edit_profile_screen.dart';
-import '../screens/login_screen.dart';
+
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
 import '../screens/notepad_screen.dart';
 import '../screens/note_unlock_screen.dart';
 import '../screens/reset_password_screen.dart';
@@ -65,15 +68,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const SearchScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (context) => const SearchScreen()));
   }
 
   void _openSetPin() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const SetPinScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (context) => const SetPinScreen()));
   }
 
   void _openLockedNotes() {
@@ -84,15 +87,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _openChangePassword() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const ResetPasswordScreen()),
+      MaterialPageRoute<void>(
+        builder: (context) => const ResetPasswordScreen(),
+      ),
     );
   }
 
-  void _logOut() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
-      (route) => false,
-    );
+  Future<void> _logOut() async {
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.signOut();
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.errorMessage ?? 'Please retry.')),
+      );
+    }
   }
 
   void _handleBottomNav(String label) {
@@ -205,9 +213,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Flexible(
+                          Flexible(
                             child: Text(
-                              'Emma Miller',
+                              context.watch<AuthProvider>().displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -242,8 +250,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'emma.miller@example.com',
+                      Text(
+                        context.watch<AuthProvider>().user?.email ??
+                            'Guest account',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -767,11 +776,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: _openChangePassword,
             ),
             const _ThinDivider(),
-            _SettingsRow(
-              icon: Icons.logout,
-              title: 'Log out',
-              onTap: _logOut,
-            ),
+            _SettingsRow(icon: Icons.logout, title: 'Log out', onTap: _logOut),
             const _ThinDivider(),
             _SettingsRow(
               icon: Icons.delete_forever,
@@ -826,7 +831,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  BoxDecoration _cardDecoration({Color color = AppColors.surfaceContainerLowest}) {
+  BoxDecoration _cardDecoration({
+    Color color = AppColors.surfaceContainerLowest,
+  }) {
     return BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(16),
@@ -965,7 +972,11 @@ class _ThinDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 16),
-      child: Divider(height: 1, thickness: 1, color: AppColors.surfaceContainer),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: AppColors.surfaceContainer,
+      ),
     );
   }
 }
@@ -1136,9 +1147,7 @@ class _SettingsRow extends StatelessWidget {
             Icon(
               Icons.chevron_right,
               size: 20,
-              color: destructive
-                  ? AppColors.error
-                  : AppColors.onSurfaceVariant,
+              color: destructive ? AppColors.error : AppColors.onSurfaceVariant,
             ),
         ],
       ),

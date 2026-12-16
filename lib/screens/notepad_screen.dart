@@ -10,6 +10,7 @@ import '../screens/notes_home_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../theme/app_colors.dart';
+import '../features/authentication/screens/account_status.dart';
 
 enum _NoteFilter { all, pinned, checklists, reminders }
 
@@ -173,9 +174,9 @@ class _NotepadScreenState extends State<NotepadScreen> {
   }
 
   void _openSearch(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const SearchScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (context) => const SearchScreen()));
   }
 
   void _openCalendar(BuildContext context) {
@@ -186,7 +187,9 @@ class _NotepadScreenState extends State<NotepadScreen> {
 
   void _openTextEditor(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const NoteEditorTextScreen()),
+      MaterialPageRoute<void>(
+        builder: (context) => const NoteEditorTextScreen(),
+      ),
     );
   }
 
@@ -298,6 +301,7 @@ class _NotepadScreenState extends State<NotepadScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const AccountStatus(),
                 _Greeting(isGrid: _isGrid, onToggle: _toggleView),
                 const SizedBox(height: 16),
                 _FilterRow(
@@ -658,24 +662,34 @@ class _NoteSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: isGrid ? 2 : 1,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: notes.length,
-      itemBuilder: (context, index) {
-        final note = notes[index];
-        return _NoteCard(
-          note: note,
-          checkedItems: checkedItems,
-          onToggleChecklist: onToggleChecklist,
-          onTap: () => onOpenNote(note),
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: isGrid ? 2 : 1,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: notes.length,
+          itemBuilder: (context, index) {
+            final note = notes[index];
+            return _NoteCard(
+              note: note,
+              checkedItems: checkedItems,
+              onToggleChecklist: onToggleChecklist,
+              onTap: () => onOpenNote(note),
+            );
+          },
+        ),
+      ],
     );
   }
 }

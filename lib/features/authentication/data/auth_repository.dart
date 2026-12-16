@@ -1,227 +1,166 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/user_model.dart';
 
 class AuthRepository {
+  AuthRepository({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    FirebaseFunctions? functions,
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _functions = functions ?? FirebaseFunctions.instance;
+
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final FirebaseFunctions _functions;
 
-  AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _firestore = firestore ?? FirebaseFirestore.instance;
-
-  // Current authenticated user
   User? get currentUser => _auth.currentUser;
-
-  // Authentication state stream
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
-
-  // Check whether current user is a guest
-  bool get isGuest => _auth.currentUser?.isAnonymous ?? false;
-
-  // Check whether current user is registered
-  bool get isRegistered =>
-      _auth.currentUser != null && !_auth.currentUser!.isAnonymous;
-
-  // --------------------------------------------------
-  // 1. AUTOMATIC GUEST SIGN IN
-  // --------------------------------------------------
+  Stream<User?> get authStateChanges => _auth.userChanges();
+  bool get isGuest => currentUser?.isAnonymous ?? false;
+  bool get isRegistered => currentUser != null && !isGuest;
 
   Future<User> signInAsGuest() async {
-    // Reuse existing Firebase session
-    final existingUser = _auth.currentUser;
-
-    if (existingUser != null) {
-      await ensureUserProfile(existingUser);
-      return existingUser;
-    }
-
-    // Create new anonymous Firebase account
-    final credential = await _auth.signInAnonymously();
-
-    final user = credential.user;
-
-    if (user == null) {
-      throw Exception('Guest session creation failed.');
-    }
-
-    // Create Firestore profile
-    await ensureUserProfile(user);
-
-    return user;
+    return currentUser ?? (await _auth.signInAnonymously()).user!;
   }
-
-  // --------------------------------------------------
-  // 2. LINK GUEST ACCOUNT TO EMAIL/PASSWORD
-  // --------------------------------------------------
 
   Future<UserCredential> signUp({
     required String email,
     required String password,
     required String displayName,
   }) async {
-    final user = _auth.currentUser;
-
-    if (user == null || !user.isAnonymous) {
-      throw Exception('Please start with a guest account before registering.');
+    final user = currentUser;
+    if (user != null && !user.isAnonymous) {
+      throw FirebaseAuthException(
+        code: 'already-signed-in',
+        message: 'Sign out before creating another account.',
+      );
     }
-
     final credential = EmailAuthProvider.credential(
       email: email.trim(),
       password: password,
     );
-
-    // IMPORTANT: Preserve the existing guest UID
-    final result = await user.linkWithCredential(credential);
-
-    final linkedUser = result.user;
-
-    if (linkedUser == null) {
-      throw Exception('Account linking failed.');
-    }
-
-    await linkedUser.updateDisplayName(displayName.trim());
-
-    await linkedUser.reload();
-
-    final updatedUser = _auth.currentUser!;
-
-    // Keep existing profile and update account information
-    await ensureUserProfile(updatedUser);
-
-    // Send verification email
-    await updatedUser.sendEmailVerification();
-
+    // Linking retains the guest UID and ownership of existing notes.
+    final result = user == null
+        ? await _auth.createUserWithEmailAndPassword(
+            email: email.trim(),
+            password: password,
+          )
+        : await user.linkWithCredential(credential);
     return result;
   }
-
-  // --------------------------------------------------
-  // 3. SIGN IN EXISTING REGISTERED ACCOUNT
-  // --------------------------------------------------
 
   Future<UserCredential> signIn({
     required String email,
     required String password,
-  }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
+  }) {
+    return _auth.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
-
-    final user = credential.user;
-
-    if (user != null) {
-      await ensureUserProfile(user);
-    }
-
-    return credential;
   }
 
-  // --------------------------------------------------
-  // 4. SIGN OUT
-  // --------------------------------------------------
-
-  Future<void> signOut() async {
-    await _auth.signOut();
-  }
-
-  // --------------------------------------------------
-  // 5. PASSWORD RESET
-  // --------------------------------------------------
-
-  Future<void> resetPassword({required String email}) async {
-    await _auth.sendPasswordResetEmail(email: email.trim());
-  }
-
-  // --------------------------------------------------
-  // 6. EMAIL VERIFICATION
-  // --------------------------------------------------
+  Future<void> signOut() => _auth.signOut();
+  Future<void> resetPassword({required String email}) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
 
   Future<void> sendVerificationEmail() async {
-    final user = _auth.currentUser;
-
-    if (user == null || user.isAnonymous) {
-      throw Exception('No registered account found.');
+    final user = _requireUser();
+    if (user.isAnonymous) {
+      throw FirebaseAuthException(
+        code: 'guest-account',
+        message: 'Create an account first.',
+      );
     }
-
-    if (user.emailVerified) {
-      return;
-    }
-
-    await user.sendEmailVerification();
+    if (!user.emailVerified) await user.sendEmailVerification();
   }
 
-  // Refresh verification status
   Future<User?> reloadUser() async {
-    await _auth.currentUser?.reload();
-
-    return _auth.currentUser;
+    await currentUser?.reload();
+    await currentUser?.getIdToken(true);
+    return currentUser;
   }
 
-  // --------------------------------------------------
-  // 7. CREATE OR UPDATE FIRESTORE USER PROFILE
-  // --------------------------------------------------
+  User _requireUser() {
+    final user = currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'user-token-expired');
+    return user;
+  }
 
   Future<UserModel> ensureUserProfile(User user) async {
-    final currentUser = _auth.currentUser;
-
-    if (currentUser == null || currentUser.uid != user.uid) {
-      throw Exception('Unauthorized profile operation.');
+    if (_requireUser().uid != user.uid) {
+      throw FirebaseAuthException(code: 'user-mismatch');
     }
-
-    final userRef = _firestore.collection('users').doc(user.uid);
-
-    final snapshot = await userRef.get();
-
-    final profile = UserModel(
-      uid: user.uid,
-      email: user.email ?? '',
-      displayName: user.displayName ?? '',
-      photoUrl: user.photoURL,
-      isAnonymous: user.isAnonymous,
-    );
-
-    final Map<String, dynamic> profileData = {
-      'uid': user.uid,
-      'email': user.email ?? '',
-      'displayName': user.displayName ?? '',
-      'photoUrl': user.photoURL,
-      'isAnonymous': user.isAnonymous,
-      'updatedAt': FieldValue.serverTimestamp(),
-      'lastSignInAt': FieldValue.serverTimestamp(),
-    };
-
-    // Only create the creation timestamp for new profiles
-    if (!snapshot.exists) {
-      profileData['createdAt'] = FieldValue.serverTimestamp();
-
-      profileData['preferences'] = {
-        'theme': 'system',
-        'notificationsEnabled': true,
+    final ref = _firestore.collection('users').doc(user.uid);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(ref);
+      final data = <String, dynamic>{
+        'uid': user.uid,
+        'email': user.email ?? '',
+        'displayName': user.displayName ?? '',
+        'photoUrl': user.photoURL,
+        'isAnonymous': user.isAnonymous,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'lastSignInAt': FieldValue.serverTimestamp(),
       };
-    }
-
-    await userRef.set(profileData, SetOptions(merge: true));
-
-    return profile;
+      if (!snapshot.exists) {
+        data.addAll({
+          'createdAt': FieldValue.serverTimestamp(),
+          'bio': '',
+          'preferences': {'theme': 'system', 'notificationsEnabled': true},
+        });
+      }
+      transaction.set(ref, data, SetOptions(merge: true));
+    });
+    return (await getUserProfile(user.uid))!;
   }
 
-  // --------------------------------------------------
-  // 8. GET USER PROFILE
-  // --------------------------------------------------
-
   Future<UserModel?> getUserProfile(String uid) async {
-    final user = _auth.currentUser;
-
-    if (user == null || user.uid != uid) {
-      throw Exception('Unauthorized profile access.');
+    if (_requireUser().uid != uid) {
+      throw FirebaseAuthException(code: 'user-mismatch');
     }
-
     final snapshot = await _firestore.collection('users').doc(uid).get();
+    return snapshot.exists ? UserModel.fromMap(snapshot.data()!, uid) : null;
+  }
 
-    if (!snapshot.exists) return null;
+  Future<void> updateDisplayName(String name) =>
+      _requireUser().updateDisplayName(name.trim());
 
-    return UserModel.fromMap(snapshot.data()!, uid);
+  Future<UserModel> updateProfile({
+    required String displayName,
+    required String bio,
+  }) async {
+    final user = _requireUser();
+    await user.updateDisplayName(displayName.trim());
+    await ensureUserProfile(_requireUser());
+    await _firestore.collection('users').doc(user.uid).update({
+      'bio': bio.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return (await getUserProfile(user.uid))!;
+  }
+
+  Future<void> requestEmailChange(String email) =>
+      _requireUser().verifyBeforeUpdateEmail(email.trim());
+
+  Future<void> reauthenticate(String password) async {
+    final user = _requireUser();
+    if (user.isAnonymous) return;
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+  }
+
+  Future<void> deleteAccount() async {
+    _requireUser();
+    await _functions
+        .httpsCallable(
+          'deleteAccount',
+          options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
+        )
+        .call();
+    await _auth.signOut();
   }
 }

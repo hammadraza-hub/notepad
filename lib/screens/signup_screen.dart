@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
+import '../features/authentication/auth_validation.dart';
 
 import '../screens/login_screen.dart';
 import '../screens/notepad_screen.dart';
@@ -18,6 +22,44 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _acceptedTerms = false;
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmationController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final error = validateRegistration(
+      name: _nameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+      confirmation: _confirmationController.text,
+      acceptedTerms: _acceptedTerms,
+    );
+    setState(() => _error = error);
+    if (error != null) return;
+    final auth = context.read<AuthProvider>();
+    final success = await auth.signUp(
+      email: _emailController.text,
+      password: _passwordController.text,
+      displayName: _nameController.text,
+    );
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else {
+      setState(() => _error = auth.errorMessage);
+    }
+  }
 
   void _openNotepad(BuildContext context) {
     Navigator.of(context).pushReplacement(
@@ -38,6 +80,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final busy = context.watch<AuthProvider>().isBusy;
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppHeader(
@@ -56,7 +99,20 @@ class _SignupScreenState extends State<SignupScreen> {
               const SizedBox(height: 24),
               const _Heading(),
               const SizedBox(height: 16),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
               _SignupForm(
+                nameController: _nameController,
+                emailController: _emailController,
+                passwordController: _passwordController,
+                confirmationController: _confirmationController,
+                busy: busy,
                 obscurePassword: _obscurePassword,
                 obscureConfirmPassword: _obscureConfirmPassword,
                 acceptedTerms: _acceptedTerms,
@@ -77,7 +133,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 },
                 onTermsTap: () => _showComingSoon(context, 'Terms'),
                 onPrivacyTap: () => _showComingSoon(context, 'Privacy Policy'),
-                onSubmit: () => _openNotepad(context),
+                onSubmit: busy ? null : _submit,
               ),
               const SizedBox(height: 24),
               const _Divider(),
@@ -85,7 +141,7 @@ class _SignupScreenState extends State<SignupScreen> {
               SizedBox(
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => _openNotepad(context),
+                  onPressed: null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.surfaceContainerLowest,
                     foregroundColor: AppColors.onSurface,
@@ -101,7 +157,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       GoogleLogo(size: 20),
                       SizedBox(width: 12),
                       Text(
-                        'Continue with Google',
+                        'Google sign-in coming soon',
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.428571,
@@ -346,6 +402,11 @@ class _Heading extends StatelessWidget {
 
 class _SignupForm extends StatelessWidget {
   const _SignupForm({
+    required this.nameController,
+    required this.emailController,
+    required this.passwordController,
+    required this.confirmationController,
+    required this.busy,
     required this.obscurePassword,
     required this.obscureConfirmPassword,
     required this.acceptedTerms,
@@ -365,7 +426,12 @@ class _SignupForm extends StatelessWidget {
   final VoidCallback onToggleTerms;
   final VoidCallback onTermsTap;
   final VoidCallback onPrivacyTap;
-  final VoidCallback onSubmit;
+  final VoidCallback? onSubmit;
+  final TextEditingController nameController;
+  final TextEditingController emailController;
+  final TextEditingController passwordController;
+  final TextEditingController confirmationController;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -374,7 +440,8 @@ class _SignupForm extends StatelessWidget {
       children: [
         const _FieldLabel('Full name', trailing: 'Personalized greeting'),
         const SizedBox(height: 6),
-        const _InputBox(
+        _InputBox(
+          controller: nameController,
           icon: Icons.person_outline_rounded,
           hint: 'Alex Morgan',
           keyboardType: TextInputType.name,
@@ -382,7 +449,8 @@ class _SignupForm extends StatelessWidget {
         const SizedBox(height: 16),
         const _FieldLabel('Email address'),
         const SizedBox(height: 6),
-        const _InputBox(
+        _InputBox(
+          controller: emailController,
           icon: Icons.mail_outline_rounded,
           hint: 'alex.morgan@example.com',
           keyboardType: TextInputType.emailAddress,
@@ -390,11 +458,12 @@ class _SignupForm extends StatelessWidget {
         const SizedBox(height: 16),
         const _FieldLabel(
           'Password',
-          trailing: '8+ characters',
+          trailing: '6+ characters',
           trailingIcon: Icons.shield_outlined,
         ),
         const SizedBox(height: 6),
         _InputBox(
+          controller: passwordController,
           icon: Icons.lock_outline_rounded,
           hint: 'Create a strong password',
           obscureText: obscurePassword,
@@ -407,6 +476,7 @@ class _SignupForm extends StatelessWidget {
         const _FieldLabel('Confirm password'),
         const SizedBox(height: 6),
         _InputBox(
+          controller: confirmationController,
           icon: Icons.verified_user_outlined,
           hint: 'Repeat your password',
           obscureText: obscureConfirmPassword,
@@ -416,7 +486,7 @@ class _SignupForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const _StrengthMeter(),
+        _StrengthMeter(controller: passwordController),
         const SizedBox(height: 12),
         _TermsRow(
           accepted: acceptedTerms,
@@ -426,7 +496,7 @@ class _SignupForm extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         PrimaryButton(
-          label: 'Create Account',
+          label: busy ? 'Creating account...' : 'Create Account',
           icon: Icons.arrow_forward_rounded,
           backgroundColor: AppColors.primaryContainer,
           radius: 16,
@@ -488,6 +558,7 @@ class _FieldLabel extends StatelessWidget {
 
 class _InputBox extends StatelessWidget {
   const _InputBox({
+    required this.controller,
     required this.icon,
     required this.hint,
     this.keyboardType,
@@ -498,6 +569,7 @@ class _InputBox extends StatelessWidget {
   final IconData icon;
   final String hint;
   final TextInputType? keyboardType;
+  final TextEditingController controller;
   final bool obscureText;
   final Widget? toggle;
 
@@ -524,6 +596,7 @@ class _InputBox extends StatelessWidget {
             child: Icon(icon, size: 20, color: AppColors.primaryContainer),
           ),
           TextField(
+            controller: controller,
             keyboardType: keyboardType,
             obscureText: obscureText,
             style: const TextStyle(
@@ -579,47 +652,18 @@ class _PasswordToggle extends StatelessWidget {
 }
 
 class _StrengthMeter extends StatelessWidget {
-  const _StrengthMeter();
+  const _StrengthMeter({required this.controller});
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: _StrengthBar(active: true)),
-        const SizedBox(width: 6),
-        const Expanded(child: _StrengthBar(active: true)),
-        const SizedBox(width: 6),
-        const Expanded(child: _StrengthBar(active: false)),
-        const SizedBox(width: 6),
-        const Expanded(child: _StrengthBar(active: false)),
-        const SizedBox(width: 4),
-        const Text(
-          'Good strength',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.272727,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.33,
-            color: AppColors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StrengthBar extends StatelessWidget {
-  const _StrengthBar({required this.active});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 4,
-      decoration: BoxDecoration(
-        color: active ? AppColors.primaryContainer : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(999),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, child) => Text(
+        value.text.length >= 6
+            ? 'Minimum length met'
+            : 'At least 6 characters required',
+        style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
       ),
     );
   }

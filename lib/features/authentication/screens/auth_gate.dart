@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../../../screens/login_screen.dart';
+import '../../../screens/notepad_screen.dart';
 import '../../../screens/splash_screen.dart';
 
 class AuthGate extends StatelessWidget {
@@ -9,15 +11,11 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-
-    // Authentication initialize ho rahi hai
-    if (authProvider.isLoading) {
+    final auth = context.watch<AuthProvider>();
+    if (auth.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
-    // Authentication mein error
-    if (authProvider.errorMessage != null && !authProvider.isInitialized) {
+    if (!auth.isInitialized && auth.errorMessage != null) {
       return Scaffold(
         body: Center(
           child: Padding(
@@ -25,20 +23,10 @@ class AuthGate extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.cloud_off, size: 48),
+                Text(auth.errorMessage!, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
-                const Text(
-                  'Unable to start your session',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(authProvider.errorMessage!, textAlign: TextAlign.center),
-                const SizedBox(height: 20),
                 ElevatedButton(
-                  onPressed: () {
-                    authProvider.initialize();
-                  },
+                  onPressed: auth.initialize,
                   child: const Text('Try Again'),
                 ),
               ],
@@ -47,12 +35,8 @@ class AuthGate extends StatelessWidget {
         ),
       );
     }
-
-    // Authentication successful
-    if (authProvider.isInitialized) {
-      return const SplashScreen();
-    }
-
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (auth.user == null) return const LoginScreen();
+    if (auth.isRegistered) return const NotepadScreen();
+    return const SplashScreen();
   }
 }

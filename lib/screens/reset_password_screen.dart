@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
+import '../features/authentication/auth_validation.dart';
 
 import '../screens/login_screen.dart';
 import '../screens/notepad_screen.dart';
@@ -18,6 +22,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final TextEditingController _emailController = TextEditingController();
   bool _sending = false;
   bool _showSuccess = false;
+  String? _error;
 
   @override
   void initState() {
@@ -29,7 +34,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   void dispose() {
-    _emailController.removeListener(() {});
     _emailController.dispose();
     super.dispose();
   }
@@ -53,16 +57,23 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (_emailController.text.trim().isEmpty || _sending) return;
+    if (_sending) return;
+    setState(() {
+      _error = validateEmail(_emailController.text);
+      _showSuccess = false;
+    });
+    if (_error != null) return;
+    final auth = context.read<AuthProvider>();
     setState(() {
       _sending = true;
       _showSuccess = false;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    final success = await auth.resetPassword(_emailController.text);
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _showSuccess = true;
+      _showSuccess = success;
+      _error = success ? null : auth.errorMessage;
     });
   }
 
@@ -111,6 +122,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               _EmailField(controller: _emailController),
               const SizedBox(height: 16),
               const _SpamHint(),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
               if (_showSuccess) ...[
                 const SizedBox(height: 16),
                 const _SuccessBanner(),

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
+import '../features/authentication/auth_validation.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/app_header.dart';
-
-const String _profilePhotoSrc =
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuDLkUa33tzY8GIwc8G2ThDtKJVyr_UyEvkdtT2EItjNFoGzpw5IJGwOZsd5rdYi-ih3oowStRDxKeJKpGyjQOyY5ZmE6EgCqKmt-ai_dXZpGyAwAdG2KCq9wf19jGWSpVq9Er6DjeeDxKYyZUZSduxBMy3LlgYfxbulIja9kdIULGzbUgbbgHgWuw38lBfZIxA5HePY1HW3cDt0s9tc_0v4fzXlO0SkRsCFp_EHMi7u';
+import '../features/authentication/screens/account_status.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -14,18 +16,22 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final TextEditingController _nameController = TextEditingController(
-    text: 'Emma Miller',
-  );
-  final TextEditingController _emailController = TextEditingController(
-    text: 'emma.miller@example.com',
-  );
-  final TextEditingController _bioController = TextEditingController(
-    text:
-        'Capturing daily reflections, botanical inspirations, and gentle morning thoughts.',
-  );
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _bioController = TextEditingController();
+  final bool _cloudSync = false;
+  bool _loaded = false;
 
-  bool _cloudSync = true;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    final auth = context.read<AuthProvider>();
+    _nameController.text = auth.user?.displayName ?? '';
+    _emailController.text = auth.user?.email ?? '';
+    _bioController.text = auth.profile?.bio ?? '';
+    _loaded = auth.profile != null;
+  }
 
   @override
   void dispose() {
@@ -72,54 +78,131 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
   }
 
-  void _saveChanges() {
-    _showToast('Profile sanctuary updated!');
+  Future<void> _saveChanges() async {
+    if (_nameController.text.trim().isEmpty ||
+        _nameController.text.trim().length > 100 ||
+        _bioController.text.trim().length > 1000) {
+      _showToast(
+        'Use a name of 1–100 characters and a bio up to 1000 characters.',
+      );
+      return;
+    }
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.saveProfile(
+      displayName: _nameController.text,
+      bio: _bioController.text,
+    );
+    if (mounted) {
+      _showToast(ok ? 'Profile saved.' : auth.errorMessage ?? 'Please retry.');
+    }
   }
 
   Future<void> _confirmDelete() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isBusy) return;
+    final password = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          'Delete NoteNest account?',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.onSurface,
-          ),
-        ),
-        content: const Text(
-          'Are you sure you wish to delete your NoteNest sanctuary? This cannot be undone.',
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: AppColors.onSurfaceVariant,
-          ),
+        title: const Text('Delete NoteNest account?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Your account, profile and cloud data will be permanently deleted.',
+            ),
+            if (!auth.isGuest)
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                ),
+              ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
+    final value = password.text;
+    // Dispose after the dialog route has finished its exit transition.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    password.dispose();
+    if (confirmed != true || !mounted) return;
+    final ok = await auth.deleteAccount(value);
+    if (!ok && mounted) {
+      _showToast(auth.errorMessage ?? 'Deletion failed. Please retry.');
+    }
+  }
 
-    if (confirmed == true && mounted) {
-      _showToast('Request logged. If confirmed via email, all data will be purged.');
+  Future<void> _changeEmail() async {
+    final auth = context.read<AuthProvider>();
+    final email = TextEditingController();
+    final password = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change email'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'New email'),
+            ),
+            TextField(
+              controller: password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Current password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Send verification'),
+          ),
+        ],
+      ),
+    );
+    final address = email.text;
+    final secret = password.text;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    email.dispose();
+    password.dispose();
+    if (confirmed != true || !mounted) return;
+    final error = validateEmail(address);
+    if (error != null) {
+      _showToast(error);
+      return;
+    }
+    final ok = await auth.changeEmail(address, secret);
+    if (mounted) {
+      _showToast(
+        ok
+            ? 'Check your new email to confirm the change.'
+            : auth.errorMessage ?? 'Please retry.',
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppHeader(
@@ -135,6 +218,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _ProfilePhotoSection(),
+              const AccountStatus(),
+              if (auth.isBusy) const LinearProgressIndicator(),
               const SizedBox(height: 24),
               _FieldCard(
                 child: Column(
@@ -226,7 +311,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            'Email cannot be modified directly. Contact support for changes.',
+                            auth.isGuest
+                                ? 'Create an account to add an email address.'
+                                : 'Verify a new email address before it replaces this one.',
                             style: TextStyle(
                               fontSize: 12,
                               height: 1.5,
@@ -239,6 +326,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ],
                 ),
               ),
+              if (auth.isRegistered)
+                TextButton(
+                  onPressed: auth.isBusy ? null : _changeEmail,
+                  child: const Text('Change email'),
+                ),
               const SizedBox(height: 20),
               _FieldCard(
                 child: Column(
@@ -288,8 +380,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             decoration: const InputDecoration(
                               isCollapsed: true,
                               border: InputBorder.none,
-                              hintText:
-                                  'Capturing fleeting thoughts, botanical gardens, and slow living notes...',
+                              hintText: 'Capturing fleeting thoughts, botanical gardens, and slow living notes...',
                               hintStyle: TextStyle(
                                 fontSize: 14,
                                 height: 1.625,
@@ -306,13 +397,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 20),
               _CloudVaultCard(
                 value: _cloudSync,
-                onChanged: (value) => setState(() => _cloudSync = value),
+                onChanged: (_) => _showToast(
+                  'Cloud backup will be connected in the backup module.',
+                ),
               ),
               const SizedBox(height: 24),
               SizedBox(
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _saveChanges,
+                  onPressed: auth.isBusy || auth.isProfileSyncPending
+                      ? null
+                      : _saveChanges,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryContainer,
                     foregroundColor: AppColors.onPrimary,
@@ -352,114 +447,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
 class _ProfilePhotoSection extends StatelessWidget {
   const _ProfilePhotoSection();
-
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     return Column(
       children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x140A1F1C),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipOval(
-                child: Image.network(
-                  _profilePhotoSrc,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.person,
-                    size: 56,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x330A1F1C),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.photo_camera,
-                  size: 20,
-                  color: AppColors.onPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
+        const CircleAvatar(radius: 48, child: Icon(Icons.person, size: 48)),
         const SizedBox(height: 12),
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.edit, size: 16, color: AppColors.primary),
-            SizedBox(width: 6),
-            Text(
-              'Change photo',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-                color: AppColors.primary,
-              ),
-            ),
-          ],
+        Text(
+          auth.displayName,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainer,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x140A1F1C),
-                blurRadius: 4,
-                offset: Offset(0, 1),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.verified, size: 16, color: AppColors.secondary),
-              SizedBox(width: 8),
-              Text(
-                'Nest Explorer • Member since April 2023',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.33,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+        Text(
+          auth.isGuest
+              ? 'Guest account'
+              : auth.user!.emailVerified
+              ? 'Email verified'
+              : 'Email verification pending',
         ),
       ],
     );
@@ -626,7 +630,11 @@ class _SectionDivider extends StatelessWidget {
     return Row(
       children: [
         const Expanded(
-          child: Divider(height: 2, thickness: 2, color: AppColors.surfaceVariant),
+          child: Divider(
+            height: 2,
+            thickness: 2,
+            color: AppColors.surfaceVariant,
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -641,7 +649,11 @@ class _SectionDivider extends StatelessWidget {
           ),
         ),
         const Expanded(
-          child: Divider(height: 2, thickness: 2, color: AppColors.surfaceVariant),
+          child: Divider(
+            height: 2,
+            thickness: 2,
+            color: AppColors.surfaceVariant,
+          ),
         ),
       ],
     );

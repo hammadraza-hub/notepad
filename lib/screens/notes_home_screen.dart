@@ -2,6 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../features/authentication/providers/auth_provider.dart';
 
 import '../screens/archive_screen.dart';
 import '../screens/calendar_screen.dart';
@@ -935,9 +938,9 @@ class _DrawerTop extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Flexible(
+                            Flexible(
                               child: Text(
-                                'Alex Morgan',
+                                context.watch<AuthProvider>().displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -960,8 +963,9 @@ class _DrawerTop extends StatelessWidget {
 
                         const SizedBox(height: 2),
 
-                        const Text(
-                          'alex.morgan@example.com',
+                        Text(
+                          context.watch<AuthProvider>().user?.email ??
+                              'Guest account',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

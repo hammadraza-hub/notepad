@@ -5,6 +5,7 @@ class UserModel {
   final String email;
   final String displayName;
   final String? photoUrl;
+  final String bio;
   final bool isAnonymous;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -14,6 +15,7 @@ class UserModel {
     required this.email,
     required this.displayName,
     this.photoUrl,
+    this.bio = '',
     this.isAnonymous = true,
     this.createdAt,
     this.updatedAt,
@@ -25,6 +27,7 @@ class UserModel {
       email: map['email'] ?? '',
       displayName: map['displayName'] ?? '',
       photoUrl: map['photoUrl'],
+      bio: map['bio'] as String? ?? '',
       isAnonymous: map['isAnonymous'] ?? true,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
@@ -37,6 +40,7 @@ class UserModel {
       'email': email,
       'displayName': displayName,
       'photoUrl': photoUrl,
+      'bio': bio,
       'isAnonymous': isAnonymous,
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
